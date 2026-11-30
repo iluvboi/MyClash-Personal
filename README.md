@@ -23,7 +23,7 @@ AdBlock 组使用以下两个规则提供者：
 
 | 规则提供者 | 用途 | 来源 | 更新间隔 |
 | --- | --- | --- | --- |
-| `category-ads` | Mihomo 内置 geosite 广告域名规则 | MyClash 上游规则集地址 | 由上游配置决定 |
+| `category-ads` | Mihomo geosite 广告域名规则 | [appshubcc/bett-rules](https://github.com/appshubcc/bett-rules)（`geo/geosite/category-ads.mrs`） | 由上游配置决定 |
 | `adblockmihomo` | 217heidai/adblockfilters 的规则10（Mihomo MRS 版本） | [adblockmihomo.mrs](https://raw.githubusercontent.com/217heidai/adblockfilters/dist/adblockmihomo.mrs) | 8 小时 |
 
 规则10通过 Mihomo 的 Rule Provider 机制在运行时下载，不是把 MRS 二进制规则文件直接提交到本仓库。脚本将 `adblockmihomo` 规则提供者加入 AdBlock 组，并添加对应的 `RULE-SET` 规则，使其匹配结果交由 `AdBlock` 策略处理。
