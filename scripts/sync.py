@@ -108,6 +108,7 @@ def patch_regions(source: str) -> str:
         if not name_match:
             raise RuntimeError("Could not identify a personal region name; refusing to publish.")
         name = name_match.group(1)
+        entry = re.sub(r",\\s*$", "", entry)
         if name not in existing_names:
             additions.append("  " + entry.lstrip())
             existing_names.append(name)
