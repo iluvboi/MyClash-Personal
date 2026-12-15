@@ -67,29 +67,56 @@ def get_text(url: str) -> str:
         return response.read().decode("utf-8")
 
 def patch_regions(source: str) -> str:
+    """Apply Taiwan styling and add only personal regions missing from upstream."""
     pattern = re.compile(
-        r"(// 定义地区策略组\s*\nconst\s+regionDefinitions\s*=\s*\[)(.*?)(\n\];)",
+        r"(// 定义地区策略组\\s*\\nconst\\s+regionDefinitions\\s*=\\s*\\[)(.*?)(\\n\\];)",
         re.S,
     )
     matches = list(pattern.finditer(source))
     if len(matches) != 1:
         raise RuntimeError(f"Expected one upstream regionDefinitions block, found {len(matches)}; refusing to publish.")
+
     block = matches[0].group(2)
     taiwan_pattern = re.compile(
-        r"(\{\s*name:\s*'台湾',.*?flag:\s*)'🇹🇼'(,\s*regex:.*?icon:\s*)`\$\{iconBaseUrl\}Taiwan\.svg`(,\s*\})",
+        r"(\\{\\s*name:\\s*'台湾',.*?flag:\\s*)'🇹🇼'(,\\s*regex:.*?icon:\\s*)`\\$\\{iconBaseUrl\\}Taiwan\\.svg`(,\\s*\\})",
         re.S,
     )
-    block, count = taiwan_pattern.subn(
-        lambda m: m.group(1) + "'🏝️'" + m.group(2)
-        + "'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/AsiaMap.svg'"
-        + m.group(3),
-        block,
-    )
-    if count != 1:
-        raise RuntimeError(f"Expected exactly one Taiwan flag/icon entry, found {count}; refusing to publish.")
-    if "name: '韩国'" in block or "name: 'VIP'" in block:
-        raise RuntimeError("Personal region additions already exist upstream; refusing duplicate insertion.")
-    updated_block = block.rstrip() + "\n" + ADDITIONAL_REGIONS.rstrip()
+    custom_taiwan_icon = "https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/AsiaMap.svg"
+    if custom_taiwan_icon not in block:
+        block, count = taiwan_pattern.subn(
+            lambda m: m.group(1) + "'🏝️'" + m.group(2) + "'" + custom_taiwan_icon + "'" + m.group(3),
+            block,
+        )
+        if count != 1:
+            raise RuntimeError(f"Expected exactly one Taiwan entry to customize, found {count}; refusing to publish.")
+    else:
+        # Already customized: keep the existing upstream/personal definition unchanged.
+        taiwan_entries = re.findall(r"name:\\s*'台湾'", block)
+        if len(taiwan_entries) != 1:
+            raise RuntimeError(f"Expected exactly one Taiwan entry, found {len(taiwan_entries)}; refusing to publish.")
+
+    # Upstream may gradually adopt some personal regions. Preserve those definitions
+    # and append only entries that are still absent, avoiding duplicate group names.
+    existing_names = re.findall(r"name:\\s*'([^']+)'", block)
+    if len(existing_names) != len(set(existing_names)):
+        raise RuntimeError("Duplicate region names already exist upstream; refusing to publish.")
+
+    additions = []
+    for entry in re.split(r"(?=^  \\{)", ADDITIONAL_REGIONS.strip(), flags=re.M):
+        entry = entry.strip()
+        if not entry:
+            continue
+        name_match = re.search(r"name:\\s*'([^']+)'", entry)
+        if not name_match:
+            raise RuntimeError("Could not identify a personal region name; refusing to publish.")
+        name = name_match.group(1)
+        if name not in existing_names:
+            additions.append("  " + entry.lstrip())
+            existing_names.append(name)
+
+    updated_block = block.rstrip()
+    if additions:
+        updated_block += "\\n" + ",\\n".join(additions)
     return source[:matches[0].start()] + matches[0].group(1) + updated_block + matches[0].group(3) + source[matches[0].end():]
 
 
