@@ -48,7 +48,7 @@ function config(extra = {}) {
   const names = out.proxies.map((p) => p.name);
   assert(names.some((n) => n.includes('香港')));
   assert(source.includes('const filterNonRegionProxiesEnabled = ruleOptionsEnable.过滤非地区节点;'), 'non-region filter switch missing');
-  assert(source.includes('const isRegionProxy = getMatchedRegions(proxy.name).some'), 'region-aware filtering path missing');
+  assert(source.includes('const isRegionProxy = matchedRegions.some((region) => regionDefinitions.includes(region));'), 'region-aware filtering path missing');
   assert(source.includes('excludeFilter.test(matchableName)'), 'informational-name exclusion path missing');
 }
 
@@ -57,7 +57,7 @@ function config(extra = {}) {
   const ctx = sandbox();
   vm.runInContext(`
     ruleOptionsEnable.链式代理 = true;
-    customizeProxies.push({
+    customProxyConfigs.push({
       name: '落地-日本', type: 'ss', server: 'landing.example.com',
       port: 443, cipher: 'aes-256-gcm', password: 'test'
     });

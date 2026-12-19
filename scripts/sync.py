@@ -123,7 +123,7 @@ def patch_adblock(source: str) -> str:
     """Add the 217heidai rule 10 MRS provider and enable AdBlock in minimal mode."""
     old_service = """    providers: {
       'category-ads': {
-        ...ruleProviderCommonDomain,
+        ...domainRuleProviderBase,
         url: `${ruleSetBaseUrl}geosite/category-ads.mrs`,
         path: './ruleset/category-ads.mrs',
         'path-in-bundle': 'geo/geosite/category-ads.mrs',
@@ -133,13 +133,13 @@ def patch_adblock(source: str) -> str:
     rules: ['RULE-SET,category-ads,AdBlock'],"""
     new_service = """    providers: {
       'category-ads': {
-        ...ruleProviderCommonDomain,
+        ...domainRuleProviderBase,
         url: `${ruleSetBaseUrl}geosite/category-ads.mrs`,
         path: './ruleset/category-ads.mrs',
         'path-in-bundle': 'geo/geosite/category-ads.mrs',
       },
       adblockmihomo: {
-        ...ruleProviderCommonDomain,
+        ...domainRuleProviderBase,
         interval: 28800,
         url: 'https://raw.githubusercontent.com/217heidai/adblockfilters/dist/adblockmihomo.mrs',
         path: './ruleset/adblockmihomo.mrs',
@@ -154,10 +154,11 @@ def patch_adblock(source: str) -> str:
         raise RuntimeError("Expected exactly one unchanged upstream AdBlock service block; refusing to publish.")
     source = source.replace(old_service, new_service, 1)
 
-    old_minimal = """    const finalRuleProviders = { ...baseRuleProviders };
-
-    const defaultGroup = {"""
-    new_minimal = """    const finalRuleProviders = { ...baseRuleProviders };
+    old_minimal = """  if (minimalModeEnabled) {
+    const autoSelectGroupEnabled = ruleOptionsEnable.自动选择;
+"""
+    new_minimal = """  if (minimalModeEnabled) {
+    const autoSelectGroupEnabled = ruleOptionsEnable.自动选择;
     const adBlockService = serviceConfigs.find((svc) => svc.name === 'AdBlock');
     const adBlockEnabled = Boolean(ruleOptionsEnable.AdBlock && adBlockService);
     const adBlockGroup = adBlockEnabled
@@ -171,8 +172,7 @@ def patch_adblock(source: str) -> str:
     if (adBlockEnabled) {
       Object.assign(finalRuleProviders, adBlockService.providers || {});
     }
-
-    const defaultGroup = {"""
+"""
     if source.count(old_minimal) != 1:
         raise RuntimeError("Expected exactly one minimal-mode provider initialization; refusing to publish.")
     source = source.replace(old_minimal, new_minimal, 1)
