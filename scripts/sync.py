@@ -147,6 +147,9 @@ def patch_adblock(source: str) -> str:
     },
     icon: `${iconBaseUrl}AdBlock.svg`,
     rules: [
+      // 京东详情页接口域名被广告名单误杀，先直连放行京东主域与图片域
+      'DOMAIN-SUFFIX,jd.com,DIRECT',
+      'DOMAIN-SUFFIX,360buyimg.com,DIRECT',
       'RULE-SET,category-ads,AdBlock',
       'RULE-SET,adblockmihomo,AdBlock',
     ],"""
