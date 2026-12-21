@@ -10,10 +10,11 @@ const source = fs.readFileSync('mihomoScript.js', 'utf8');
 new vm.Script(source, { filename: 'mihomoScript.js' });
 
 // Personal region and icon regression checks.
-const regions = ['香港', '日本', '美国', '新加坡', '台湾', '韩国', '加拿大', '印度', '德国', '法国', '澳大利亚', '英国', 'VIP'];
+const regions = ['香港', '日本', '美国', '新加坡', '台湾', '韩国', '加拿大', '印度', '德国', '法国', '澳大利亚', '英国', 'VIP香港', 'VIP美国'];
 for (const name of regions) assert(source.includes(`name: '${name}'`), `missing region: ${name}`);
 assert(source.includes('common/AsiaMap.svg'), 'Taiwan icon customization missing');
-assert(source.includes('common/VIP.svg'), 'VIP icon customization missing');
+assert(source.includes('flag/Hong_Kong.svg'), 'VIP香港 icon customization missing');
+assert(source.includes('flag/United_States.svg'), 'VIP美国 icon customization missing');
 assert(source.includes("flag: '🏝️'"), 'Taiwan flag customization missing');
 assert(source.includes('common/AsiaMap.svg'), 'Taiwan icon customization missing');
 assert(!source.includes('activeRegionDefinitions'), 'upstream region-selection logic must remain unchanged');
