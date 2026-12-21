@@ -116,7 +116,21 @@ def patch_regions(source: str) -> str:
     updated_block = block.rstrip()
     if additions:
         updated_block += "\n" + ",\n".join(additions)
-    return source[:matches[0].start()] + matches[0].group(1) + updated_block + matches[0].group(3) + source[matches[0].end():]
+    source = source[:matches[0].start()] + matches[0].group(1) + updated_block + matches[0].group(3) + source[matches[0].end():]
+
+    # Upstream now treats a region with no ruleOptionsEnable entry as disabled
+    # (previously default-on), so personal regions need explicit entries or
+    # their groups silently disappear. Korea keeps its upstream false.
+    options_anchor = "  韩国: false, // 韩国地区策略组\n"
+    if source.count(options_anchor) != 1:
+        raise RuntimeError("Expected exactly one Korea option entry; refusing to publish.")
+    personal_options = "".join(
+        f"  {name}: true, // {name}地区策略组（个人添加）\n"
+        for name in ("加拿大", "印度", "德国", "法国", "澳大利亚", "英国", "VIP")
+    )
+    if personal_options.strip() not in source:
+        source = source.replace(options_anchor, options_anchor + personal_options, 1)
+    return source
 
 
 def patch_adblock(source: str) -> str:
