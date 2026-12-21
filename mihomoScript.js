@@ -245,7 +245,7 @@ const regionDefinitions = [
   {
     name: 'VIP香港',
     flag: '🇭🇰',
-    regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?=.*(?:🇭🇰|香港|(?<![A-Za-z])(?:HK|HKG)(?![A-Za-z])|hong\s*kong))/i,
+    regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?!.*(?:🇺🇸|美国|洛杉矶|纽约|旧金山|西雅图|芝加哥|达拉斯|(?<![A-Za-z])(?:US|USA)(?![A-Za-z])|united\s*states|america))/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Hong_Kong.svg',
   },
   {
