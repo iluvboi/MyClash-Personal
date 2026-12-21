@@ -56,9 +56,16 @@ ADDITIONAL_REGIONS = r"""
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/United_Kingdom.svg',
   },
   {
-    name: 'VIP',
-    regex: /(?<![A-Za-z])VIP(?![A-Za-z])/i,
-    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/VIP.svg',
+    name: 'VIP香港',
+    flag: '🇭🇰',
+    regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?=.*(?:🇭🇰|香港|(?<![A-Za-z])(?:HK|HKG)(?![A-Za-z])|hong\s*kong))/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Hong_Kong.svg',
+  },
+  {
+    name: 'VIP美国',
+    flag: '🇺🇸',
+    regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?=.*(?:🇺🇸|美国|洛杉矶|纽约|旧金山|西雅图|芝加哥|达拉斯|(?<![A-Za-z])(?:US|USA)(?![A-Za-z])|united\s*states|america))/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/United_States.svg',
   },
 """
 def get_text(url: str) -> str:
@@ -126,7 +133,7 @@ def patch_regions(source: str) -> str:
         raise RuntimeError("Expected exactly one Korea option entry; refusing to publish.")
     personal_options = "".join(
         f"  {name}: true, // {name}地区策略组（个人添加）\n"
-        for name in ("加拿大", "印度", "德国", "法国", "澳大利亚", "英国", "VIP")
+        for name in ("加拿大", "印度", "德国", "法国", "澳大利亚", "英国", "VIP香港", "VIP美国")
     )
     if personal_options.strip() not in source:
         source = source.replace(options_anchor, options_anchor + personal_options, 1)

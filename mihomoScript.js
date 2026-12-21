@@ -60,7 +60,8 @@ const ruleOptionsEnable = {
   法国: true, // 法国地区策略组（个人添加）
   澳大利亚: true, // 澳大利亚地区策略组（个人添加）
   英国: true, // 英国地区策略组（个人添加）
-  VIP: true, // VIP地区策略组（个人添加）
+  VIP香港: true, // VIP香港地区策略组（个人添加）
+  VIP美国: true, // VIP美国地区策略组（个人添加）
 
   // 以下为非分流策略配置
   极简国内外分流模式: false, // 是否启用极简国内外分流模式
@@ -242,9 +243,16 @@ const regionDefinitions = [
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/United_Kingdom.svg',
   },
   {
-    name: 'VIP',
-    regex: /(?<![A-Za-z])VIP(?![A-Za-z])/i,
-    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/VIP.svg',
+    name: 'VIP香港',
+    flag: '🇭🇰',
+    regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?=.*(?:🇭🇰|香港|(?<![A-Za-z])(?:HK|HKG)(?![A-Za-z])|hong\s*kong))/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Hong_Kong.svg',
+  },
+  {
+    name: 'VIP美国',
+    flag: '🇺🇸',
+    regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?=.*(?:🇺🇸|美国|洛杉矶|纽约|旧金山|西雅图|芝加哥|达拉斯|(?<![A-Za-z])(?:US|USA)(?![A-Za-z])|united\s*states|america))/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/United_States.svg',
   }
 ];
 
