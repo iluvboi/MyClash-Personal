@@ -49,7 +49,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           s = Path("mihomoScript.js").read_text(encoding="utf-8")
-          required = ["name: '香港'", "name: '日本'", "name: '美国'", "name: '新加坡'", "name: '台湾'", "name: '韩国'", "name: '加拿大'", "name: '印度'", "name: '德国'", "name: '法国'", "name: '澳大利亚'", "name: '英国'", "name: 'VIP'", "flag: '🏝️'"]
+          required = ["name: '香港'", "name: '日本'", "name: '美国'", "name: '新加坡'", "name: '台湾'", "name: '韩国'", "name: '加拿大'", "name: '印度'", "name: '德国'", "name: '法国'", "name: '澳大利亚'", "name: '英国'", "name: 'VIP香港'", "name: 'VIP美国'", "flag: '🏝️'"]
           missing = [x for x in required if x not in s]
           if missing:
               raise SystemExit("Missing custom settings: " + ", ".join(missing))
