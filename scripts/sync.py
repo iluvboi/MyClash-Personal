@@ -221,11 +221,32 @@ def patch_adblock(source: str) -> str:
     return source
 
 
+def patch_lol_direct_rules(source: str) -> str:
+    """Put LOL process direct rules ahead of every other generated rule.
+
+    Game traffic must bypass the proxy entirely (TUN mode would otherwise
+    route it through a node and inflate ping), so these sit before
+    priorityRules, which is where the AdBlock/JD-whitelist rules live.
+    """
+    old_rules = """  newConfig['rules'] = [
+    ...priorityRules,"""
+    new_rules = """  newConfig['rules'] = [
+    // LOL 游戏进程直连：TUN 下不走节点，避免 ping 被代理拉高
+    'PROCESS-NAME,League of Legends.exe,DIRECT',
+    'PROCESS-NAME,LeagueClient.exe,DIRECT',
+    'PROCESS-NAME,LeagueClientUx.exe,DIRECT',
+    'PROCESS-NAME,RiotClientServices.exe,DIRECT',
+    ...priorityRules,"""
+    if source.count(old_rules) != 1:
+        raise RuntimeError("Expected exactly one main() rules assembly anchor; refusing to publish.")
+    return source.replace(old_rules, new_rules, 1)
+
+
 def audit_generated(upstream: str, generated: str) -> None:
     """Fail closed unless the output is byte-for-byte the approved patch of upstream."""
-    expected = patch_adblock(patch_regions(upstream))
+    expected = patch_lol_direct_rules(patch_adblock(patch_regions(upstream)))
     if generated != expected:
-        raise RuntimeError("Generated script contains changes outside the approved region and AdBlock patches.")
+        raise RuntimeError("Generated script contains changes outside the approved region, AdBlock, and LOL direct-rule patches.")
 
 def main() -> None:
     upstream = get_text(UPSTREAM_RAW)
@@ -236,7 +257,7 @@ def main() -> None:
     commit_sha = result.stdout.split()[0] if result.stdout.split() else None
     if not isinstance(commit_sha, str) or len(commit_sha) != 40:
         raise RuntimeError("Could not identify upstream main commit SHA via git ls-remote.")
-    generated = patch_adblock(patch_regions(upstream))
+    generated = patch_lol_direct_rules(patch_adblock(patch_regions(upstream)))
     audit_generated(upstream, generated)
     OUTPUT.write_text(generated, encoding="utf-8")
     SHA_FILE.write_text(commit_sha + "\n", encoding="utf-8")

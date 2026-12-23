@@ -42,6 +42,13 @@ const output = sandbox.main({
 assert(Array.isArray(output.proxies) && output.proxies.length > 0, 'main() returned no proxies');
 assert(Array.isArray(output['proxy-groups']) && output['proxy-groups'].length > 0, 'main() returned no proxy groups');
 assert(Array.isArray(output.rules) && output.rules.length > 0, 'main() returned no rules');
+// LOL process direct rules must be the very first rules, ahead of priorityRules.
+assert.deepEqual(Array.from(output.rules.slice(0, 4)), [
+  'PROCESS-NAME,League of Legends.exe,DIRECT',
+  'PROCESS-NAME,LeagueClient.exe,DIRECT',
+  'PROCESS-NAME,LeagueClientUx.exe,DIRECT',
+  'PROCESS-NAME,RiotClientServices.exe,DIRECT',
+], 'LOL direct rules are not first in generated rules');
 assert(output.dns && typeof output.dns === 'object', 'main() returned no DNS configuration');
 
 

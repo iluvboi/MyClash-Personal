@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact-diff guard: only approved region and AdBlock patches may differ from upstream."""
+"""Exact-diff guard: only approved region, AdBlock, and LOL direct-rule patches may differ from upstream."""
 from pathlib import Path
 import importlib.util
 
