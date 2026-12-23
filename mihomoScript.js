@@ -387,12 +387,6 @@ const baseRuleProviders = {
     path: './ruleset/cn.mrs',
     'path-in-bundle': 'geo/geosite/cn.mrs',
   },
-  douyin: {
-    ...domainRuleProviderBase,
-    url: `${ruleSetBaseUrl}geosite/douyin.mrs`,
-    path: './ruleset/douyin.mrs',
-    'path-in-bundle': 'geo/geosite/douyin.mrs',
-  },
 };
 
 // 策略组公共配置
@@ -1743,6 +1737,29 @@ const defaultDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https:/
 const proxyServerDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 
 /**
+ * 构建分流组域名规则集的 DNS 策略：将 foreignDns 的代理后缀替换为对应分流组，
+ * 以 rule-set:<规则集名> 为键写入 nameserver-policy；仅包含已启用的分流组，
+ * 极简国内外分流模式、包含直连节点的分流组与拒绝类分流组（如 AdBlock）不写入
+ */
+function buildRuleSetDnsPolicy() {
+  if (ruleOptionsEnable.极简国内外分流模式) return {};
+
+  const foreignDnsWithoutSuffix = foreignDns.map((dns) => stripDnsSuffix(dns));
+  const ruleSetDnsPolicy = {};
+
+  for (const svc of serviceConfigs) {
+    if (svc.reject || svc.direct || !ruleOptionsEnable[svc.name] || !svc.providers) continue;
+
+    const groupDns = foreignDnsWithoutSuffix.map((dns) => `${dns}#${svc.name}`);
+    for (const [providerName, provider] of Object.entries(svc.providers)) {
+      if (provider.behavior === 'domain') ruleSetDnsPolicy[`rule-set:${providerName}`] = groupDns;
+    }
+  }
+
+  return ruleSetDnsPolicy;
+}
+
+/**
  * hosts 匹配优先级：精确 > +. > . > *（同级按出现顺序）
  *
  * @param {string} pattern hosts 域名匹配模式
@@ -2401,7 +2418,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
     'nameserver-policy': {
       '*': 'system',
       'rule-set:private': 'system',
-      'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'],
+      ...buildRuleSetDnsPolicy(),
       'rule-set:cn': chinaDns,
     },
     'direct-nameserver': chinaDns,
@@ -2460,6 +2477,11 @@ function main(config) {
   newConfig['hosts'] = hosts;
 
   newConfig['rules'] = [
+    // LOL 游戏进程直连：TUN 下不走节点，避免 ping 被代理拉高
+    'PROCESS-NAME,League of Legends.exe,DIRECT',
+    'PROCESS-NAME,LeagueClient.exe,DIRECT',
+    'PROCESS-NAME,LeagueClientUx.exe,DIRECT',
+    'PROCESS-NAME,RiotClientServices.exe,DIRECT',
     ...priorityRules,
     ...prefixRules,
     ...(ruleOptionsEnable.屏蔽代理QUIC流量 ? blockForeignQuicRules : []),
