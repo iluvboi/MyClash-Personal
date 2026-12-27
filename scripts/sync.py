@@ -11,58 +11,67 @@ UPSTREAM_RAW = "https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/m
 OUTPUT = Path("mihomoScript.js")
 SHA_FILE = Path("upstream.sha")
 
-# Only additions to upstream regionDefinitions, plus Taiwan's flag/icon.
+# Only additions to upstream nodeGroupDefinitions, plus Taiwan's flag/icon.
 ADDITIONAL_REGIONS = r"""
   {
     name: '韩国',
+    type: 'region',
     flag: '🇰🇷',
     regex: /🇰🇷|(?<!北)(?:韩国|南韩)|首尔|汉城|仁川|春川|釜山|大邱|大田|光州|济州|(?<![A-Za-z])(?:KR|KOR|ICN|(?<!North\s*)(?<!NORTH\s*)(?:[Kk]orea|KOREA)(?:n|N)?|[Ss]eoul|SEOUL|[Ii]ncheon|INCHEON|[Cc]huncheon|CHUNCHEON|[Bb]usan|BUSAN|[Pp]usan|PUSAN|[Jj]eju|JEJU)(?![A-Za-z])/,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/South_Korea.svg',
   },
   {
     name: '加拿大',
+    type: 'region',
     flag: '🇨🇦',
     regex: /🇨🇦|加拿大|多伦多|温哥华|蒙特利尔|渥太华|卡尔加里|(?<![A-Za-z])(?:CA|CAN)(?![A-Za-z])|canada/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Canada.svg',
   },
   {
     name: '印度',
+    type: 'region',
     flag: '🇮🇳',
     regex: /🇮🇳|印度|孟买|新德里|德里|班加罗尔|金奈|海得拉巴|(?<![A-Za-z])IND(?![A-Za-z])|india/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/India.svg',
   },
   {
     name: '德国',
+    type: 'region',
     flag: '🇩🇪',
     regex: /🇩🇪|德国|柏林|法兰克福|慕尼黑|汉堡|杜塞尔多夫|(?<![A-Za-z])(?:DE|DEU|GER)(?![A-Za-z])|germany/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Germany.svg',
   },
   {
     name: '法国',
+    type: 'region',
     flag: '🇫🇷',
     regex: /🇫🇷|法国|巴黎|马赛|里昂|(?<![A-Za-z])(?:FR|FRA)(?![A-Za-z])|france/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/France.svg',
   },
   {
     name: '澳大利亚',
+    type: 'region',
     flag: '🇦🇺',
     regex: /🇦🇺|澳大利亚|澳洲|悉尼|墨尔本|布里斯班|珀斯|阿德莱德|(?<![A-Za-z])(?:AU|AUS)(?![A-Za-z])|australia/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Australia.svg',
   },
   {
     name: '英国',
+    type: 'region',
     flag: '🇬🇧',
     regex: /🇬🇧|英国|伦敦|曼彻斯特|伯明翰|格拉斯哥|爱丁堡|(?<![A-Za-z])(?:UK|GB|GBR)(?![A-Za-z])|united\s*kingdom|great\s*britain|britain|england/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/United_Kingdom.svg',
   },
   {
     name: 'VIP香港',
+    type: 'region',
     flag: '🇭🇰',
     regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?!.*(?:🇺🇸|美国|洛杉矶|纽约|旧金山|西雅图|芝加哥|达拉斯|(?<![A-Za-z])(?:US|USA)(?![A-Za-z])|united\s*states|america))/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Hong_Kong.svg',
   },
   {
     name: 'VIP美国',
+    type: 'region',
     flag: '🇺🇸',
     regex: /^(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?=.*(?:🇺🇸|美国|洛杉矶|纽约|旧金山|西雅图|芝加哥|达拉斯|(?<![A-Za-z])(?:US|USA)(?![A-Za-z])|united\s*states|america))/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/United_States.svg',
@@ -76,12 +85,12 @@ def get_text(url: str) -> str:
 def patch_regions(source: str) -> str:
     """Apply Taiwan styling and add only personal regions missing from upstream."""
     pattern = re.compile(
-        r"(// 定义地区策略组\s*\nconst\s+regionDefinitions\s*=\s*\[)(.*?)(\n\];)",
+        r"(const\s+nodeGroupDefinitions\s*=\s*\[)(.*?)(\n\];)",
         re.S,
     )
     matches = list(pattern.finditer(source))
     if len(matches) != 1:
-        raise RuntimeError(f"Expected one upstream regionDefinitions block, found {len(matches)}; refusing to publish.")
+        raise RuntimeError(f"Expected one upstream nodeGroupDefinitions block, found {len(matches)}; refusing to publish.")
 
     block = matches[0].group(2)
     taiwan_pattern = re.compile(
@@ -128,11 +137,11 @@ def patch_regions(source: str) -> str:
     # Upstream now treats a region with no ruleOptionsEnable entry as disabled
     # (previously default-on), so personal regions need explicit entries or
     # their groups silently disappear. Korea keeps its upstream false.
-    options_anchor = "  韩国: false, // 韩国地区策略组\n"
+    options_anchor = "  韩国: false, // 韩国节点策略组\n"
     if source.count(options_anchor) != 1:
         raise RuntimeError("Expected exactly one Korea option entry; refusing to publish.")
     personal_options = "".join(
-        f"  {name}: true, // {name}地区策略组（个人添加）\n"
+        f"  {name}: true, // {name}节点策略组（个人添加）\n"
         for name in ("加拿大", "印度", "德国", "法国", "澳大利亚", "英国", "VIP香港", "VIP美国")
     )
     if personal_options.strip() not in source:
@@ -178,43 +187,44 @@ def patch_adblock(source: str) -> str:
         raise RuntimeError("Expected exactly one unchanged upstream AdBlock service block; refusing to publish.")
     source = source.replace(old_service, new_service, 1)
 
-    old_minimal = """  if (minimalModeEnabled) {
-    const autoSelectGroupEnabled = ruleOptionsEnable.自动选择;
+    old_minimal = """function buildMinimalFunctionalGroups(allProxyNames, customNodeGroupNames, chainGroup) {
+  const autoSelectGroupEnabled = ruleOptionsEnable.自动选择;
 """
-    new_minimal = """  if (minimalModeEnabled) {
-    const autoSelectGroupEnabled = ruleOptionsEnable.自动选择;
-    const adBlockService = serviceConfigs.find((svc) => svc.name === 'AdBlock');
-    const adBlockEnabled = Boolean(ruleOptionsEnable.AdBlock && adBlockService);
-    const adBlockGroup = adBlockEnabled
-      ? {
-          ...selectBaseOption,
-          name: adBlockService.name,
-          proxies: ['REJECT', 'REJECT-DROP', 'PASS'],
-          icon: adBlockService.icon,
-        }
-      : null;
-    if (adBlockEnabled) {
-      Object.assign(finalRuleProviders, adBlockService.providers || {});
-    }
+    new_minimal = """function buildMinimalFunctionalGroups(allProxyNames, customNodeGroupNames, chainGroup) {
+  const autoSelectGroupEnabled = ruleOptionsEnable.自动选择;
+  const adBlockService = serviceConfigs.find((svc) => svc.name === 'AdBlock');
+  const adBlockEnabled = Boolean(ruleOptionsEnable.AdBlock && adBlockService);
+  const adBlockGroup = adBlockEnabled
+    ? {
+        ...selectBaseOption,
+        name: adBlockService.name,
+        proxies: ['REJECT', 'REJECT-DROP', 'PASS'],
+        icon: adBlockService.icon,
+      }
+    : null;
+  const finalRuleProviders = { ...baseRuleProviders };
+  if (adBlockEnabled) {
+    Object.assign(finalRuleProviders, adBlockService.providers || {});
+  }
 """
     if source.count(old_minimal) != 1:
         raise RuntimeError("Expected exactly one minimal-mode provider initialization; refusing to publish.")
     source = source.replace(old_minimal, new_minimal, 1)
 
-    old_return = """      functionalGroups: [defaultGroup, ...(autoSelectGroupEnabled ? [autoSelectGroup] : [])],
-      functionalRules: [],
-      functionalIpRules: [],
-      priorityRules: [],
-      finalRuleProviders,"""
-    new_return = """      functionalGroups: [
-        defaultGroup,
-        ...(autoSelectGroupEnabled ? [autoSelectGroup] : []),
-        ...(adBlockGroup ? [adBlockGroup] : []),
-      ],
-      functionalRules: [],
-      functionalIpRules: [],
-      priorityRules: adBlockEnabled ? [...(adBlockService.priority ? adBlockService.rules || [] : [])] : [],
-      finalRuleProviders,"""
+    old_return = """    functionalGroups: [defaultGroup, ...(autoSelectGroupEnabled ? [autoSelectGroup] : [])],
+    functionalRules: [],
+    functionalIpRules: [],
+    priorityRules: [],
+    finalRuleProviders: { ...baseRuleProviders },"""
+    new_return = """    functionalGroups: [
+      defaultGroup,
+      ...(autoSelectGroupEnabled ? [autoSelectGroup] : []),
+      ...(adBlockGroup ? [adBlockGroup] : []),
+    ],
+    functionalRules: [],
+    functionalIpRules: [],
+    priorityRules: adBlockEnabled ? [...(adBlockService.priority ? adBlockService.rules || [] : [])] : [],
+    finalRuleProviders,"""
     if source.count(old_return) != 1:
         raise RuntimeError("Expected exactly one minimal-mode return block; refusing to publish.")
     source = source.replace(old_return, new_return, 1)
