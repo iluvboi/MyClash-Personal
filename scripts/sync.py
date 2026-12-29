@@ -11,7 +11,7 @@ UPSTREAM_RAW = "https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/m
 OUTPUT = Path("mihomoScript.js")
 SHA_FILE = Path("upstream.sha")
 
-# Only additions to upstream nodeGroupDefinitions, plus Taiwan's flag/icon.
+# Only additions to upstream nodeGroupConfigs, plus Taiwan's flag/icon.
 ADDITIONAL_REGIONS = r"""
   {
     name: '韩国',
@@ -85,12 +85,12 @@ def get_text(url: str) -> str:
 def patch_regions(source: str) -> str:
     """Apply Taiwan styling and add only personal regions missing from upstream."""
     pattern = re.compile(
-        r"(const\s+nodeGroupDefinitions\s*=\s*\[)(.*?)(\n\];)",
+        r"(const\s+nodeGroupConfigs\s*=\s*\[)(.*?)(\n\];)",
         re.S,
     )
     matches = list(pattern.finditer(source))
     if len(matches) != 1:
-        raise RuntimeError(f"Expected one upstream nodeGroupDefinitions block, found {len(matches)}; refusing to publish.")
+        raise RuntimeError(f"Expected one upstream nodeGroupConfigs block, found {len(matches)}; refusing to publish.")
 
     block = matches[0].group(2)
     taiwan_pattern = re.compile(
@@ -252,11 +252,24 @@ def patch_lol_direct_rules(source: str) -> str:
     return source.replace(old_rules, new_rules, 1)
 
 
+def patch_allow_lan(source: str) -> str:
+    """Keep allow-lan=true (personal choice; upstream now defaults to false).
+
+    Only affects other LAN devices using this client as a proxy; local TUN
+    use is unaffected. Fail closed if the anchor disappears (upstream rename).
+    """
+    if source.count("newConfig['allow-lan'] = false;") == 1:
+        return source.replace("newConfig['allow-lan'] = false;", "newConfig['allow-lan'] = true;", 1)
+    if source.count("newConfig['allow-lan'] = true;") == 1:
+        return source
+    raise RuntimeError("Expected exactly one upstream allow-lan assignment; refusing to publish.")
+
+
 def audit_generated(upstream: str, generated: str) -> None:
     """Fail closed unless the output is byte-for-byte the approved patch of upstream."""
-    expected = patch_lol_direct_rules(patch_adblock(patch_regions(upstream)))
+    expected = patch_allow_lan(patch_lol_direct_rules(patch_adblock(patch_regions(upstream))))
     if generated != expected:
-        raise RuntimeError("Generated script contains changes outside the approved region, AdBlock, and LOL direct-rule patches.")
+        raise RuntimeError("Generated script contains changes outside the approved region, AdBlock, LOL direct-rule, and allow-lan patches.")
 
 def main() -> None:
     upstream = get_text(UPSTREAM_RAW)
@@ -267,7 +280,7 @@ def main() -> None:
     commit_sha = result.stdout.split()[0] if result.stdout.split() else None
     if not isinstance(commit_sha, str) or len(commit_sha) != 40:
         raise RuntimeError("Could not identify upstream main commit SHA via git ls-remote.")
-    generated = patch_lol_direct_rules(patch_adblock(patch_regions(upstream)))
+    generated = patch_allow_lan(patch_lol_direct_rules(patch_adblock(patch_regions(upstream))))
     audit_generated(upstream, generated)
     OUTPUT.write_text(generated, encoding="utf-8")
     SHA_FILE.write_text(commit_sha + "\n", encoding="utf-8")
