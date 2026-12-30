@@ -137,15 +137,29 @@ def patch_regions(source: str) -> str:
     # Upstream now treats a region with no ruleOptionsEnable entry as disabled
     # (previously default-on), so personal regions need explicit entries or
     # their groups silently disappear. Korea keeps its upstream false.
+    # Upstream has since adopted some personal regions with their own
+    # `name: false` entries after the Korea line; inserting a second
+    # `name: true` before them would be overridden by the later false
+    # (duplicate object keys), silently dropping those groups. So flip
+    # adopted entries in place and only insert the ones upstream lacks.
     options_anchor = "  韩国: false, // 韩国节点策略组\n"
     if source.count(options_anchor) != 1:
         raise RuntimeError("Expected exactly one Korea option entry; refusing to publish.")
-    personal_options = "".join(
-        f"  {name}: true, // {name}节点策略组（个人添加）\n"
-        for name in ("加拿大", "印度", "德国", "法国", "澳大利亚", "英国", "VIP香港", "VIP美国")
-    )
-    if personal_options.strip() not in source:
-        source = source.replace(options_anchor, options_anchor + personal_options, 1)
+    insertions = []
+    for name in ("加拿大", "印度", "德国", "法国", "澳大利亚", "英国", "VIP香港", "VIP美国"):
+        upstream_off = f"  {name}: false, // {name}节点策略组\n"
+        upstream_on = f"  {name}: true, // {name}节点策略组\n"
+        personal_on = f"  {name}: true, // {name}节点策略组（个人添加）\n"
+        if source.count(upstream_off) == 1:
+            source = source.replace(upstream_off, upstream_on, 1)
+        elif source.count(upstream_on) == 1 or source.count(personal_on) == 1:
+            continue  # Already enabled (upstream default or previously patched).
+        elif upstream_off in source or upstream_on in source or personal_on in source:
+            raise RuntimeError(f"Expected at most one option entry for {name}; refusing to publish.")
+        else:
+            insertions.append(personal_on)
+    if insertions:
+        source = source.replace(options_anchor, options_anchor + "".join(insertions), 1)
     return source
 
 

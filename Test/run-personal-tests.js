@@ -12,6 +12,15 @@ new vm.Script(source, { filename: 'mihomoScript.js' });
 // Personal region and icon regression checks.
 const regions = ['香港', '日本', '美国', '新加坡', '台湾', '韩国', '加拿大', '印度', '德国', '法国', '澳大利亚', '英国', 'VIP香港', 'VIP美国'];
 for (const name of regions) assert(source.includes(`name: '${name}'`), `missing region: ${name}`);
+// Personal regions must be switched on exactly once: upstream adopting a
+// region with `name: false` after an inserted `name: true` would silently
+// override it (duplicate object keys) and drop the group.
+for (const name of ['加拿大', '印度', '德国', '法国', '澳大利亚', '英国', 'VIP香港', 'VIP美国']) {
+  const on = source.match(new RegExp(`^  ${name}: true,`, 'gm')) || [];
+  const off = source.match(new RegExp(`^  ${name}: false,`, 'gm')) || [];
+  assert.equal(on.length, 1, `personal region ${name} must have exactly one true switch, found ${on.length}`);
+  assert.equal(off.length, 0, `personal region ${name} must not have a false switch overriding it`);
+}
 assert(source.includes('common/AsiaMap.svg'), 'Taiwan icon customization missing');
 assert(source.includes('flag/Hong_Kong.svg'), 'VIP香港 icon customization missing');
 assert(source.includes('flag/United_States.svg'), 'VIP美国 icon customization missing');

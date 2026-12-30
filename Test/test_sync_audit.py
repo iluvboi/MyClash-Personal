@@ -17,7 +17,7 @@ sync.audit_generated(upstream, generated)
 # message instead of silently testing an unmutated copy.
 negative_controls = (
     ("const commonDnsKeywords = [", "const commonDnsKeywords = []; // unauthorized change\nconst commonDnsKeywords = ["),
-    ("(?<![A-Za-z])(?:CA|CAN)(?![A-Za-z])|canada/i", "(?:CA|CAN)|canada/i"),
+    ("(?<![A-Za-z])(?:DE|DEU|GER)(?![A-Za-z])|germany/i", "(?:DE|DEU|GER)|germany/i"),
 )
 for anchor, replacement in negative_controls:
     if anchor not in generated:
@@ -30,4 +30,4 @@ for anchor, replacement in negative_controls:
     else:
         raise SystemExit("Audit accepted an unauthorized mutation.")
 
-print("Exact patch-boundary audit passed; unauthorized DNS/Canada mutations were rejected.")
+print("Exact patch-boundary audit passed; unauthorized DNS/Germany mutations were rejected.")
