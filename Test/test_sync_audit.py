@@ -14,10 +14,12 @@ sync.audit_generated(upstream, generated)
 
 # Negative controls: unrelated DNS and region-matching edits must be rejected.
 # Each anchor must exist first: if upstream renames it, fail here with a clear
-# message instead of silently testing an unmutated copy.
+# message instead of silently testing an unmutated copy. The region anchor
+# uses VIP香港, which upstream has not adopted; the previous Germany anchor
+# vanished when upstream adopted the Germany group with its own regex.
 negative_controls = (
     ("const commonDnsKeywords = [", "const commonDnsKeywords = []; // unauthorized change\nconst commonDnsKeywords = ["),
-    ("(?<![A-Za-z])(?:DE|DEU|GER)(?![A-Za-z])|germany/i", "(?:DE|DEU|GER)|germany/i"),
+    ("(?=.*(?<![A-Za-z])VIP(?![A-Za-z]))(?!.*(?:🇺🇸|美国|", "(?=.*VIP)(?!.*(?:🇺🇸|美国|"),
 )
 for anchor, replacement in negative_controls:
     if anchor not in generated:
@@ -30,4 +32,4 @@ for anchor, replacement in negative_controls:
     else:
         raise SystemExit("Audit accepted an unauthorized mutation.")
 
-print("Exact patch-boundary audit passed; unauthorized DNS/Germany mutations were rejected.")
+print("Exact patch-boundary audit passed; unauthorized DNS/VIP-region mutations were rejected.")
