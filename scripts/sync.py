@@ -165,17 +165,22 @@ def patch_regions(source: str) -> str:
 
 def patch_adblock(source: str) -> str:
     """Add the 217heidai rule 10 MRS provider and enable AdBlock in minimal mode."""
-    old_service = """    providers: {
-      'category-ads': {
-        ...domainRuleProviderBase,
-        url: `${ruleSetBaseUrl}geosite/category-ads.mrs`,
-        path: './ruleset/category-ads.mrs',
-        'path-in-bundle': 'geo/geosite/category-ads.mrs',
-      },
-    },
-    icon: `${iconBaseUrl}AdBlock.svg`,
-    rules: ['RULE-SET,category-ads,AdBlock'],"""
-    new_service = """    providers: {
+    # Upstream cb0c17b factorized functional groups; AdBlock is now a
+    # createFunctionalGroupConfig call. Expand it back to the native object
+    # (with the fields the factory would generate) so the published script
+    # keeps the exact previous AdBlock shape plus the personal providers.
+    old_service = """  createFunctionalGroupConfig('AdBlock', {
+    ruleSetName: 'category-ads',
+    icon: 'AdBlock',
+    reject: true,
+    priority: true,
+  }),"""
+    new_service = """  {
+    name: 'AdBlock',
+    baseOption: selectBaseOption,
+    reject: true,
+    priority: true,
+    providers: {
       'category-ads': {
         ...domainRuleProviderBase,
         url: `${ruleSetBaseUrl}geosite/category-ads.mrs`,
@@ -196,7 +201,8 @@ def patch_adblock(source: str) -> str:
       'DOMAIN-SUFFIX,360buyimg.com,DIRECT',
       'RULE-SET,category-ads,AdBlock',
       'RULE-SET,adblockmihomo,AdBlock',
-    ],"""
+    ],
+  },"""
     if source.count(old_service) != 1:
         raise RuntimeError("Expected exactly one unchanged upstream AdBlock service block; refusing to publish.")
     source = source.replace(old_service, new_service, 1)
